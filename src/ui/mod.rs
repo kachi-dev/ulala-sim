@@ -266,8 +266,9 @@ struct S {
     r_sort: Signal<(ranking::RankCol, bool)>,
     r_sel: Signal<Option<(i32, i32)>>,
     r_matrix: Signal<bool>,
-    /// Slot optimizer results (the Add uma picker's), best first. Here, not in the picker: its job ends on the App scope.
-    slot_res: Signal<Option<Vec<(setup::Cand, HorseStats)>>>,
+    /// Slot optimizer results (the Add uma picker's), best first, with the slot's team win rate when it has a team.
+    /// Here, not in the picker: its job ends on the App scope.
+    slot_res: Signal<Option<Vec<(setup::Cand, HorseStats, Option<f32>)>>>,
     // Stamina subtab of the batch uma detail
     /// Seeds for the stamina calculation (its own count, not the batch's).
     st_n: Signal<usize>,

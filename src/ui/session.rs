@@ -164,6 +164,7 @@ pub(super) fn horse_same(a: &HorseInput, b: &HorseInput) -> bool {
     (a.card_id, a.team_id) == (b.card_id, b.team_id)
         && (a.speed, a.stamina, a.pow, a.guts, a.wiz) == (b.speed, b.stamina, b.pow, b.guts, b.wiz)
         && (a.running_style, a.motivation) == (b.running_style, b.motivation)
+        && (a.fan_count, a.single_mode_win_count) == (b.fan_count, b.single_mode_win_count)
         && (a.proper_distance, a.proper_running_style, a.proper_ground)
             == (b.proper_distance, b.proper_running_style, b.proper_ground)
         && a.skills == b.skills

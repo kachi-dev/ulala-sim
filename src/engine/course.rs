@@ -1,6 +1,7 @@
 use uma_race_sim::api::RaceInput;
 use uma_race_sim::data::course::lane_path_name;
 use uma_race_sim::data::GameData;
+use uma_race_sim::sim::physics::stats::course_set_status;
 use uma_race_sim::sim::race as sim_race;
 
 use super::{Race, SURFACES, data_dir, names, new_horse, pick, set_course};
@@ -16,6 +17,8 @@ pub struct CourseInfo {
     pub inout: i32,
     /// 1 Right, 2 Left, 3 StraightRight, 4 StraightLeft.
     pub turn: i32,
+    /// Stats the course's Speed bonus reads, 1 speed .. 5 wiz.
+    pub bonus: Vec<i32>,
 }
 
 /// Courses the sim can run, sorted by track, surface, distance.
@@ -39,7 +42,8 @@ pub fn courses(race: &Race) -> Vec<CourseInfo> {
 pub(super) fn course_info(data: &GameData, id: i32) -> CourseInfo {
     let c = data.master.race_course_set.get(&id).cloned().unwrap_or_default();
     let track = names().track.get(&c.race_track_id).cloned().unwrap_or_else(|| format!("Track {}", c.race_track_id));
-    CourseInfo { id, track, distance: c.distance, surface: c.ground, inout: c.inout, turn: c.turn }
+    let bonus = course_set_status(data, &c).map_or(vec![], |b| [b.target_status_1, b.target_status_2].into_iter().filter(|&t| t != 0).collect());
+    CourseInfo { id, track, distance: c.distance, surface: c.ground, inout: c.inout, turn: c.turn, bonus }
 }
 
 impl CourseInfo {

@@ -166,8 +166,29 @@ pub fn TopCourse() -> Element {
             x.map_or(vec![], |x| one_region(&name(x.card_id), &x.distances, cv.distance))
         }
     };
+    let turn = match cv.info.turn {
+        1 => "Right-handed",
+        2 => "Left-handed",
+        _ => "Straight",
+    };
+    let bonus: Vec<&str> = cv.info.bonus.iter().filter_map(|&t| STATS.get((t - 1) as usize).copied()).collect();
+    let bonus = bonus.join(", ");
+    // The bonus tiers: "≤300 +5% · ≤600 +10% ...".
+    let tiers = s.race.cloned().map_or(String::new(), |r| {
+        let t = &r.data.param.CourseSetAdjust.CoefAndThresholdArray;
+        t.iter().map(|e| format!("≤{} +{:.0}%", e.StatusThreshold, e.Coef * 100.0)).collect::<Vec<_>>().join(" · ")
+    });
     rsx! {
         div { class: "topchart", id: "topchart",
+            p { class: "muted small hint",
+                b { "{turn}" }
+                if !bonus.is_empty() {
+                    span { title: "Speed stat bonus by each one's value, the mean over them: {tiers}",
+                        " · Stat bonus: "
+                        b { "{bonus}" }
+                    }
+                }
+            }
             CourseProfile {
                 distance: cv.distance,
                 elevation: cv.elevation.clone(),

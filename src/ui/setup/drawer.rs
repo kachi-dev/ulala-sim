@@ -39,6 +39,8 @@ pub fn Picker() -> Element {
     // The course's surface and distance names (`key_apts`' labels are the same for every uma).
     let apt_names = key_apts(&HorseInput::default(), cv.as_deref()).map(|a| a.0);
     let ql = q.read().to_lowercase();
+    // Optimizer results with the slot's team win rate (the slot stands in for an uma in a team).
+    let team = opt_res.read().as_ref().is_some_and(|r| r.first().is_some_and(|x| x.2.is_some()));
     // Costumes grouped by character (cards() is sorted by name, then card id).
     let mut groups: Vec<(&str, i32, Vec<&CardInfo>)> = vec![];
     for c in cards().iter().filter(|c| c.name.to_lowercase().contains(&ql) || c.title.to_lowercase().contains(&ql)) {
@@ -139,6 +141,7 @@ pub fn Picker() -> Element {
                                 None => "Added to the field".to_string(),
                             }
                             " · {thousands(OPT_RUNS)} races each, same seeds"
+                            if team { " · best team win rate first" }
                         }
                     }
                     button { class: "btn icon", title: "Close", onclick: move |_| opt_res.set(None), {icon("x")} }
@@ -155,6 +158,7 @@ pub fn Picker() -> Element {
                                 th { "{apt_names[1]}" }
                                 th { "Stats" }
                                 th { class: "num", "Win" }
+                                if team { th { class: "num", title: "Share of races one of the slot's team won, this uma in it", "Team win" } }
                                 th { class: "c-hist", "Places 1 to {rows[0].1.place_hist.len()}" }
                                 th { class: "num", title: "Share of races with a full spurt: on time and at max speed", "Last spurt" }
                                 th { class: "num", title: "Share of races that kept HP to the goal; share that ran out, mean metres before the goal", "HP" }
@@ -162,7 +166,7 @@ pub fn Picker() -> Element {
                             }
                         }
                         tbody {
-                            for (j, (c, h)) in rows.into_iter().enumerate() {
+                            for (j, (c, h, tw)) in rows.into_iter().enumerate() {
                                 tr {
                                     key: "{c.key}",
                                     class: if opt_open.read().as_ref() == Some(&c.key) { "sel" },
@@ -213,6 +217,7 @@ pub fn Picker() -> Element {
                                         b { "{pct(h.win_rate)}" }
                                         div { class: "small muted", "avg place {h.place.mean:.2}" }
                                     }
+                                    if let Some(tw) = tw { td { class: "num", b { "{pct(tw)}" } } }
                                     td { class: "c-hist", {mini_hist(&h.place_hist)} }
                                     td { class: "num", b { "{pct(h.full_spurt_rate)}" } }
                                     td { class: "num", {hp_cell(&h, course)} }
@@ -238,7 +243,7 @@ pub fn Picker() -> Element {
                                 }
                                 if opt_open.read().as_ref() == Some(&c.key) {
                                     tr { key: "{c.key}-detail", class: "expand",
-                                        td { colspan: "12",
+                                        td { colspan: if team { "13" } else { "12" },
                                             div { class: "slot-x",
                                                 div { class: "slot-card", {vc_body(&c.horse, &[])} }
                                                 div { {crate::ui::results::skill_activations(&h, &c.horse)} }
@@ -280,8 +285,8 @@ fn toggle_pick(mut picks: Signal<Vec<Cand>>, c: Cand) {
 }
 
 /// Slot optimizer: each of `cands` at field index `slot` (added after the umas when past them), the setup as it runs
-/// otherwise, on the same `OPT_RUNS` drawn seeds; `s.slot_res` gets their stats there by win rate, best first.
-/// Nothing on Cancel.
+/// otherwise, on the same `OPT_RUNS` drawn seeds; `s.slot_res` gets their stats there, and with the slot in a team its
+/// team win rate, best first (by the team's win rate when it has one, else hers). Nothing on Cancel.
 fn optimize(mut s: S, cands: Vec<Cand>, slot: usize) {
     let Some(race) = s.race.cloned() else { return };
     let setup = s.input.cloned();
@@ -304,17 +309,26 @@ fn optimize(mut s: S, cands: Vec<Cand>, slot: usize) {
         Ok(f) => f,
         Err(e) => return s.err.set(Some(e)),
     };
+    // The slot's team, when it stands in for an uma that has one.
+    let team = setup.horses.get(slot).map(|h| h.team_id).filter(|&t| t != 0);
     let k = cands.len();
     let work = k * OPT_RUNS * inputs[0].0.horses.len();
     let run = move |w: &Work| {
         let seeds = seeds(inputs[0].0.random_seed, OPT_RUNS);
-        let st: Vec<HorseStats> = inputs.iter().map(|(inp, r)| run_batch(&race, inp, r.as_ref(), &seeds, true, w).horses.swap_remove(slot)).collect();
+        let st: Vec<(HorseStats, Option<f32>)> = inputs
+            .iter()
+            .map(|(inp, r)| {
+                let mut b = run_batch(&race, inp, r.as_ref(), &seeds, true, w);
+                let tw = team.map(|t| inp.horses.iter().zip(&b.horses).filter(|(h, _)| h.team_id == t).map(|(_, s)| s.win_rate).sum());
+                (b.horses.swap_remove(slot), tw)
+            })
+            .collect();
         (!w.cancel.load(Relaxed)).then_some(st)
     };
     measure(s, format!("Racing {k} umas × {OPT_RUNS} seeds"), k * OPT_RUNS, work, run, move |mut s, st| {
         let Some(st) = st else { return };
-        let mut rows: Vec<(Cand, HorseStats)> = cands.into_iter().zip(st).collect();
-        rows.sort_by(|a, b| b.1.win_rate.total_cmp(&a.1.win_rate));
+        let mut rows: Vec<(Cand, HorseStats, Option<f32>)> = cands.into_iter().zip(st).map(|(c, (h, tw))| (c, h, tw)).collect();
+        rows.sort_by(|a, b| b.2.unwrap_or(b.1.win_rate).total_cmp(&a.2.unwrap_or(a.1.win_rate)));
         s.slot_res.set(Some(rows));
     });
 }
@@ -850,6 +864,10 @@ pub fn Drawer() -> Element {
                         }
                     }
                 }
+                div { class: "two",
+                    {career_box(s, i, "fans", "Fans", h.fan_count, b.fan_count, |h| &mut h.fan_count)}
+                    {career_box(s, i, "wins", "Career wins", h.single_mode_win_count, b.single_mode_win_count, |h| &mut h.single_mode_win_count)}
+                }
                 h4 { "Aptitudes" }
                 div { class: "apt-grid",
                     {apt("Turf", h.proper_ground[0], b.proper_ground[0], |h, v| h.proper_ground[0] = v)}
@@ -881,6 +899,27 @@ pub fn Drawer() -> Element {
         // Outside the drawer: its slide-in transform would make a fixed modal relative to it.
         if picking() {
             skills::SkillPicker { to: skills::PickFor::Uma(i), open: picking }
+        }
+    }
+}
+
+/// A career number some skills scale with (fans, career wins).
+fn career_box(s: S, i: usize, id: &'static str, label: &'static str, cur: i32, base: i32, f: fn(&mut HorseInput) -> &mut i32) -> Element {
+    rsx! {
+        label { class: if cur != base { "chg" },
+            span { "{label}" }
+            input {
+                id: "{id}-{i}",
+                r#type: "number",
+                min: 0,
+                value: "{cur}",
+                oninput: move |e| {
+                    if let Ok(v) = e.value().parse::<i32>() {
+                        edit(s, i, |h| *f(h) = v.max(0));
+                    }
+                },
+                onchange: move |_| resync(&format!("{id}-{i}"), *f(&mut s.input.peek().horses[i].clone())),
+            }
         }
     }
 }

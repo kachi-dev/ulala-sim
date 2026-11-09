@@ -81,6 +81,9 @@ pub fn new_horse(race: &Race, card_id: i32) -> HorseInput {
         viewer_id: 1,
         rarity: 4,
         talent_level: 4,
+        // Top tier of the skills that scale with fans or career wins.
+        fan_count: 160_000,
+        single_mode_win_count: 25,
         ..Default::default()
     }
 }
