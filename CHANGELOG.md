@@ -38,3 +38,6 @@ Shown in the app the first time a new version opens; the release workflow also p
 
 ## 0.2.6
 - Additional field mode: rivals (teams/umas from your saved room matches). Should maybe be a bit more useful than using NPCs?
+
+## 0.2.7
+- Added evo skills
