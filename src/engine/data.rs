@@ -238,7 +238,10 @@ pub(super) struct Names {
     pub(super) card: HashMap<i32, CardRow>,
     pub(super) chara: HashMap<i32, String>,
     pub(super) skill: HashMap<i32, SkillName>,
-    /// SP to learn a skill with no hints, lower tiers of its group included; absent for uniques.
+    /// Evolved skills: (card_id, talent rank, the gold it evolves).
+    #[serde(default)]
+    pub(super) skill_evolve: HashMap<i32, (i32, i32, i32)>,
+    /// SP to learn a skill with no hints, lower tiers of its group included (an evolved skill: its gold's); absent for uniques.
     #[serde(default)]
     pub(super) skill_sp: HashMap<i32, i32>,
     /// By race_instance id.

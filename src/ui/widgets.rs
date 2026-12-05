@@ -182,6 +182,7 @@ pub(super) fn rarity_class(k: &SkillInfo) -> &'static str {
     match k.kind() {
         Rarity::White | Rarity::Inherited => "r1",
         Rarity::Gold => "r2",
+        Rarity::Evolved => "r6",
         Rarity::Unique => "r3",
     }
 }
@@ -190,6 +191,7 @@ pub(super) fn rarity_color(k: &SkillInfo) -> &'static str {
     match k.kind() {
         Rarity::White | Rarity::Inherited => "#63bfe9",
         Rarity::Gold => "#e8ae1c",
+        Rarity::Evolved => "#c77ddb",
         Rarity::Unique => "#f0699b",
     }
 }

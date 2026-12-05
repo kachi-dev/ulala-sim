@@ -345,7 +345,7 @@ pub(super) fn skill_list(mut s: S, i: usize, h: &HorseInput, b: &HorseInput, ful
     let removed = removed_skills(b, h);
     rsx! {
         div { class: "skgrid", ondoubleclick: |e| e.stop_propagation(),
-            for (j, k) in game_order(&h.skills).into_iter().take(shown) {
+            for (pos, (j, k)) in game_order(&h.skills).into_iter().take(shown).enumerate() {
                 {
                     let base_k = b.skills.iter().find(|x| x.skill_id == k.skill_id).copied();
                     let lvl_input = full && skill_info(k.skill_id).is_unique();
@@ -373,6 +373,9 @@ pub(super) fn skill_list(mut s: S, i: usize, h: &HorseInput, b: &HorseInput, ful
                                         onchange: move |_| resync(&format!("lvl-{j}"), s.input.peek().horses[i].skills[j].level),
                                     }
                                 }
+                            }
+                            if skill_info(k.skill_id).kind() == Rarity::Gold && !evolutions(k.skill_id, h.card_id).is_empty() {
+                                EvoPick { i, gold: k.skill_id, card: h.card_id, flip: pos % 2 == 1 }
                             }
                             button {
                                 class: "btn icon",
@@ -412,6 +415,53 @@ pub(super) fn skill_list(mut s: S, i: usize, h: &HorseInput, b: &HorseInput, ful
                     s.skill_pick.set(true);
                 },
                 "+ Add skill"
+            }
+        }
+    }
+}
+
+/// "Evo" next to a gold that has evolved versions: lists them (the uma's own card's first, each with the card it
+/// belongs to); picking one evolves the gold into it. The list hangs off the row: `flip` (right column) opens it leftwards.
+#[component]
+fn EvoPick(i: usize, gold: i32, card: i32, flip: bool) -> Element {
+    let s = use_context::<S>();
+    let mut open = use_signal(|| false);
+    rsx! {
+        span { class: "evo",
+            button {
+                class: if open() { "evo-btn on" } else { "evo-btn" },
+                onclick: move |e| {
+                    e.stop_propagation();
+                    open.toggle();
+                },
+                "Evo"
+            }
+            if open() {
+                div {
+                    class: "menu-catch",
+                    onclick: move |e| {
+                        e.stop_propagation();
+                        open.set(false);
+                    },
+                }
+                div { class: if flip { "upick-list evo-list flip" } else { "upick-list evo-list" },
+                    for (id, c) in evolutions(gold, card) {
+                        button {
+                            key: "{id}",
+                            class: if c == card { "on" },
+                            onclick: move |e| {
+                                e.stop_propagation();
+                                open.set(false);
+                                add_skill(s, i, SkillInput { skill_id: id, level: 1 });
+                            },
+                            {uma_icon(c, card_info(c).map_or(0, |x| x.chara_id), None, "sm")}
+                            div { class: "evo-opt",
+                                {skill_row(&skill_info(id), None, "")}
+                                span { class: "muted small", "{card_title(c)}" }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

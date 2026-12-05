@@ -51,7 +51,7 @@ pub struct SkillInfo {
     pub id: i32,
     pub name: String,
     pub description: String,
-    /// skill_data.rarity: 1 white, 2 gold, 3+ unique/evolved.
+    /// skill_data.rarity: 1 white, 2 gold, 3-5 unique, 6 evolved.
     pub rarity: i32,
     /// Icon id (assets), 0 = unknown.
     pub icon_id: i32,
@@ -61,7 +61,7 @@ pub struct SkillInfo {
     pub tags: Vec<&'static str>,
     /// Inherited version of a unique (9xxxxx).
     pub inherited: bool,
-    /// For uniques (and their inherited versions): the card it belongs to.
+    /// For uniques (and their inherited versions) and evolved skills: the card it belongs to.
     pub owner_card: Option<i32>,
 }
 
@@ -70,18 +70,21 @@ pub struct SkillInfo {
 pub enum Rarity {
     White,
     Gold,
+    /// A card's awakening gold, evolved (rarity 6).
+    Evolved,
     Unique,
     /// The inherited version of a unique.
     Inherited,
 }
 
 impl Rarity {
-    pub const ALL: [Rarity; 4] = [Rarity::White, Rarity::Gold, Rarity::Unique, Rarity::Inherited];
+    pub const ALL: [Rarity; 5] = [Rarity::White, Rarity::Gold, Rarity::Evolved, Rarity::Unique, Rarity::Inherited];
 
     pub fn label(self) -> &'static str {
         match self {
             Rarity::White => "White",
             Rarity::Gold => "Gold",
+            Rarity::Evolved => "Evolved",
             Rarity::Unique => "Unique",
             Rarity::Inherited => "Inherited",
         }
@@ -92,6 +95,8 @@ impl SkillInfo {
     pub fn kind(&self) -> Rarity {
         if self.inherited {
             Rarity::Inherited
+        } else if self.rarity == 6 {
+            Rarity::Evolved
         } else if self.rarity >= 3 {
             Rarity::Unique
         } else if self.rarity == 2 {
@@ -101,7 +106,7 @@ impl SkillInfo {
         }
     }
 
-    /// A unique (evolved ones too), not its inherited version.
+    /// A unique, not its inherited version.
     pub fn is_unique(&self) -> bool {
         self.kind() == Rarity::Unique
     }
@@ -117,6 +122,20 @@ pub const SKILL_TAGS: &[&str] = &[
     "Front", "Pace", "Late", "End", "Sprint", "Mile", "Medium", "Long", "Turf", "Dirt", "Early race", "Mid race", "Late race", "Last spurt",
     "Corner", "Straight", "Uphill", "Downhill",
 ];
+
+/// Shared by the versions of one skill (white, gold and evolved; ×, ○ and ◎): skill_data.group_id, an evolved skill
+/// taking its gold's. 0 = none.
+pub fn version_group(race: &Race, id: i32) -> i32 {
+    let id = names().skill_evolve.get(&id).map_or(id, |e| e.2);
+    race.data.skills.get(&id).map_or(0, |s| s.group_id)
+}
+
+/// The evolved skills of gold `gold`, as (skill id, card it belongs to): card `card`'s first, then by card.
+pub fn evolutions(gold: i32, card: i32) -> Vec<(i32, i32)> {
+    let mut v: Vec<(i32, i32)> = names().skill_evolve.iter().filter(|(_, e)| e.2 == gold).map(|(&id, e)| (id, e.0)).collect();
+    v.sort_by_key(|&(id, c)| (c != card, c, id));
+    v
+}
 
 /// Info for one skill id with the current data (name falls back to "Skill <id>").
 pub fn skill_info(id: i32) -> SkillInfo {
@@ -264,6 +283,9 @@ fn describe(id: i32, sd: Option<&SkillData>) -> SkillInfo {
     // 9xxxxx = the inherited version of unique 1xxxxx (900521 ↔ 100521).
     let inherited = (900_000..1_000_000).contains(&id);
     let unique = if inherited { id - 800_000 } else { id };
-    let owner_card = n.card.iter().find(|(_, c)| c.unique_skill == unique).map(|(&k, _)| k);
+    let owner_card = match n.skill_evolve.get(&id) {
+        Some(e) => Some(e.0),
+        None => n.card.iter().find(|(_, c)| c.unique_skill == unique).map(|(&k, _)| k),
+    };
     SkillInfo { id, name, description, rarity, icon_id, effects, tags, inherited: inherited && owner_card.is_some(), owner_card }
 }

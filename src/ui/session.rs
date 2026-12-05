@@ -20,6 +20,7 @@ fn install(mut s: S, (race, all, courses, cv): Loaded) {
     s.trainers.set(race.trainers.clone());
     s.baseline.set(race.path.is_some().then(|| Arc::new(race.input.clone())));
     s.field_size.set(if race.path.is_some() { race.input.horses.len().clamp(FIELD_MIN, MAX_FIELD) } else { FIELD_MIN });
+    INSTALLED.store(true, Relaxed);
     *s.rev.write() += 1;
     s.verify.set(None);
     s.res.set(None);
@@ -284,10 +285,15 @@ pub(super) fn edit(mut s: S, i: usize, f: impl FnOnce(&mut HorseInput)) {
     *s.rev.write() += 1;
 }
 
-/// Gives uma `i` skill `k`, unless she already has it.
+/// Gives uma `i` skill `k`, unless she already has it, in place of any other version of it she owns (white, gold,
+/// evolved: an uma has one).
 pub(super) fn add_skill(s: S, i: usize, k: SkillInput) {
+    let race = s.race.cloned();
+    let group = |id: i32| race.as_deref().map_or(0, |r| version_group(r, id));
+    let g = group(k.skill_id);
     edit(s, i, |h| {
         if !h.skills.iter().any(|x| x.skill_id == k.skill_id) {
+            h.skills.retain(|x| g == 0 || group(x.skill_id) != g);
             h.skills.push(k);
         }
     });

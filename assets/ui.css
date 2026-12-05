@@ -251,6 +251,7 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
 .skr img, .skr .ski { width: 22px; height: 22px; flex: none; }
 .skr .ski { border-radius: 5px; background: linear-gradient(#d9d4dd, #b9b2c0); }
 .skr.r2 { background: linear-gradient(#fff4bd, #f5cb4c); border-color: #dca52a; color: #523800; }
+.skr.r6 { background: linear-gradient(100deg, #fbb8dc, #f1cdf0 55%, #e2d4fc); border-color: #e48bc4; color: #5a2346; }
 .skr.r3 {
   background: linear-gradient(100deg, #ffd3e7, #fff1bf 28%, #d2f5da 52%, #cfe6ff 76%, #ead3ff);
   border-color: #e7a6cc; color: #5a2346;
@@ -346,6 +347,16 @@ td.skills > .skr + .skr { margin-top: 3px; }
 .skedit { display: flex; align-items: center; gap: 6px; }
 .skedit .skr { flex: 1; min-width: 0; max-width: none; }
 .skedit > .btn.icon { padding: 2px 5px; font-size: 15px; }
+.skedit { position: relative; }
+.evo { flex: none; }
+.evo-btn {
+  padding: 2px 6px; border: 1px solid #e48bc4; border-radius: 6px; background: linear-gradient(100deg, #fbb8dc, #e2d4fc);
+  color: #5a2346; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.evo-btn:hover, .evo-btn.on { filter: brightness(1.06); box-shadow: 0 0 0 2px var(--accent-soft); }
+.upick-list.evo-list { min-width: 300px; }
+.upick-list.evo-list.flip { left: auto; right: 0; }
+.evo-opt { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .lvl { font-size: 11.5px; font-weight: 800; color: var(--muted); display: flex; align-items: center; gap: 4px; }
 .lvl input { width: 52px; padding: 3px 6px; }
 .restore { cursor: pointer; }

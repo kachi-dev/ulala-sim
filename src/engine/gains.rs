@@ -136,7 +136,7 @@ pub struct SkillGain {
     pub distances: Vec<f32>,
     /// (first activation distance, gain) of each seed it activated on.
     pub by_distance: Vec<(f32, f32)>,
-    /// The owned skill of the same group (white ↔ gold, ○ ↔ ◎) it was measured in place of.
+    /// The owned skill of the same group (white ↔ gold ↔ evolved, ○ ↔ ◎) it was measured in place of.
     pub replaces: Option<i32>,
     /// With `replaces`: the candidate is the better version (higher rarity, then group rate: ◎ over ○ over ×).
     pub upgrade: bool,
@@ -144,13 +144,14 @@ pub struct SkillGain {
 
 /// For each candidate: `horse` with the skill (added if not owned) vs the skill muted, paired on `n` seeds, in
 /// `input`'s field (see `npc_field`; `rivals` drawn per seed, `at_seed`). `blank`: the horse's other skills removed in both runs (the skill alone vs no
-/// skills). A candidate the horse doesn't own but owns another version of (same `group_id`) is measured in place of
+/// skills). A candidate the horse doesn't own but owns another version of (same `group_id`, or an evolved skill and its
+/// gold) is measured in place of
 /// it: the gain is the new version's over the old one's. Sorted by mean gain, best first. Candidates without all `n` samples (cancelled)
 /// are dropped. Also each horse's full-spurt rate over all runs.
 pub fn skill_gains(race: &Race, input: &RaceInput, rivals: Option<&Rivals>, horse: usize, candidates: &[i32], blank: bool, n: usize, w: &Work) -> (Vec<SkillGain>, Vec<f32>) {
     let seeds = seeds(input.random_seed, n);
     let owned = &input.horses[horse].skills;
-    let group = |id: i32| race.data.skills.get(&id).map_or(0, |s| s.group_id);
+    let group = |id: i32| super::version_group(race, id);
     let rank = |id: i32| race.data.skills.get(&id).map(|s| (s.rarity, s.group_rate));
     let replaces: Vec<Option<i32>> = candidates
         .iter()

@@ -118,9 +118,9 @@ pub fn set_card(h: &mut HorseInput, card_id: i32) {
     (h.card_id, h.chara_id) = (card_id, c.chara_id);
 }
 
-/// Level for a skill a horse doesn't own yet: uniques at 4, everything else 1.
+/// Level for a skill a horse doesn't own yet: uniques (rarity 3-5) at 4, everything else 1.
 pub(super) fn default_level(race: &Race, id: i32) -> i32 {
-    if race.data.skills.get(&id).is_some_and(|s| s.rarity >= 3) { 4 } else { 1 }
+    if race.data.skills.get(&id).is_some_and(|s| (3..=5).contains(&s.rarity)) { 4 } else { 1 }
 }
 
 /// `input`'s race instance exists and runs on `input`'s course.

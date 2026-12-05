@@ -47,6 +47,8 @@ const GRADES: [&str; 9] = ["?", "G", "F", "E", "D", "C", "B", "A", "S"];
 const STATS: [&str; 5] = ["Speed", "Stamina", "Power", "Guts", "Wit"];
 const STATS_SHORT: [&str; 5] = ["Spd", "Sta", "Pow", "Guts", "Wit"];
 const MAX_FIELD: usize = 18;
+/// A race was just installed: the NPC / field-size effect's next run is that, not an edit (no stale bump).
+static INSTALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Stat input range (the game's cap is 2000; values above 1200 are halved by the sim, as in the game).
 const STAT_MAX: i32 = 2000;
 
@@ -430,6 +432,10 @@ pub fn App() -> Element {
     use_effect(move || {
         save_npcs(&s.npcs.read());
         s.field_size.read();
+        // A race being installed sets them and bumps `rev` itself: the saved seed it starts running is current.
+        if INSTALLED.swap(false, Relaxed) {
+            return;
+        }
         let mut rev = s.rev;
         *rev.write() += 1;
     });

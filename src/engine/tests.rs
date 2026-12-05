@@ -143,6 +143,8 @@ fn skill_filters() {
     assert_eq!(all.iter().find(|s| s.name == "Breath of Fresh Air").unwrap().tags, vec!["Mid race", "Straight"]);
     let (u, inh) = (get(100521), get(900521));
     assert_eq!((u.owner_card, u.inherited, inh.owner_card, inh.inherited), (Some(105201), false, Some(105201), true));
+    let ev = get(100101111); // Gluttonous Ruler, Special Week's Gourmand evolved at rank 3
+    assert_eq!((ev.kind(), ev.owner_card, ev.is_unique()), (Rarity::Evolved, Some(100101), false));
     assert_eq!(skill_info(200531), lead);
     assert!(all.iter().all(|s| s.effects.iter().all(|e| SKILL_EFFECTS.contains(e)) && s.tags.iter().all(|t| SKILL_TAGS.contains(t))));
     assert_eq!(skill_info(10071).name, "Warning Shot!");
@@ -459,4 +461,32 @@ fn dense_frames_and_track() {
     assert!((len - 100.0).abs() < 1.0, "{len}");
     let o = t.at(500.0, t.width);
     assert!(((p.0 - o.0).hypot(p.1 - o.1) - t.width * 11.25).abs() < 0.01);
+}
+
+/// Every save in a folder loads and replays bit-exact: `UMA_SAVES=<dir> cargo test --release saves_match_replay -- --ignored`.
+#[test]
+#[ignore]
+fn saves_match_replay() {
+    let dir = std::env::var("UMA_SAVES").expect("UMA_SAVES");
+    let saves: Vec<_> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
+    let bad: Vec<String> = saves
+        .iter()
+        .filter_map(|p| match load_race(p) {
+            Err(e) => Some(e),
+            Ok(race) => verify_against_server(&race, &run_once(&race, &race.input)).map(|d| format!("{}: {d}", p.display())),
+        })
+        .collect();
+    assert!(bad.is_empty(), "{} of {} saves differ:\n{}", bad.len(), saves.len(), bad.join("\n"));
+}
+
+#[test]
+fn skill_versions() {
+    let race = new_race();
+    let g = |id| version_group(&race, id);
+    // Mr. C.B. [Clear Bliss]: Straightaway Spurt (white) -> Encroaching Shadow (gold) -> Spring from the Earth (evolved)
+    assert!(g(200641) != 0 && g(200642) == g(200641) && g(105701211) == g(200641));
+    assert_ne!(g(105701111), g(200641)); // Soaring Steps evolves Beautiful Form instead
+    // In Body and Mind evolves on several cards: the uma's own card's version first.
+    let evos = evolutions(200511, 100101);
+    assert!(evos.len() > 1 && evos[0] == (100101211, 100101) && evos.iter().all(|&(id, _)| names().skill_evolve[&id].2 == 200511));
 }

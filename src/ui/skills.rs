@@ -25,12 +25,12 @@ fn group_of(tag: &str) -> Option<&'static str> {
     GROUPS.iter().find(|g| g.1.contains(&tag)).map(|g| g.0)
 }
 
-/// Learnable by an uma wearing `card`: no uniques but its own (ones with no owner card, like 1-2★ versions, are
-/// nobody's), no inherited version of its own chara's unique (a parent can't be the same chara).
+/// Learnable by an uma wearing `card`: no uniques or evolved skills but its own (uniques with no owner card, like 1-2★
+/// versions, are nobody's), no inherited version of its own chara's unique (a parent can't be the same chara).
 pub(super) fn learnable(k: &SkillInfo, card: i32) -> bool {
     let chara = |c: i32| card_info(c).map(|x| x.chara_id);
     match k.owner_card {
-        _ if k.is_unique() => k.owner_card == Some(card),
+        _ if k.is_unique() || k.kind() == Rarity::Evolved => k.owner_card == Some(card),
         Some(c) if k.inherited => chara(c) != chara(card),
         _ => true,
     }
