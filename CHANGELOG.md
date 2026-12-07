@@ -41,3 +41,6 @@ Shown in the app the first time a new version opens; the release workflow also p
 
 ## 0.2.7
 - Added evo skills
+
+## 0.2.8
+- ~1.6x sim speedup
