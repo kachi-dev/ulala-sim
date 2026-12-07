@@ -87,7 +87,7 @@ pub(super) fn skill_checks(r: &sim_race::Race, i: usize) -> Vec<SkillCheck> {
             }
             Some(b) => {
                 // Detail 0 is the skill's own condition (detail 1 is a follow-up effect).
-                let (d, m) = (&b.details[0], &b.skill_master.details[0]);
+                let (d, m) = (&b.details[0], &uma_race_sim::sim::skill::master(r, b).details[0]);
                 // Fixed terms never change during the race, so their final state is the whole race's.
                 let (c, text) = if d.is_need_pre_trigger_check { (&d.pre_trigger, &m.precondition) } else { (&d.trigger, &m.condition) };
                 let out = ruled_out(&sm.triggers, c, text, fixed);

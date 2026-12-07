@@ -35,7 +35,7 @@ pub fn track(race: &Race, input: &RaceInput) -> Track {
 impl Track {
     /// Point at course distance `d` on lane `lane`.
     pub fn at(&self, d: f32, lane: f32) -> (f32, f32) {
-        let p = lanes::calc_world_transform(&self.lane, d, lane).pos_world;
+        let p = lanes::world_position(&self.lane, d, lane);
         (p.x, -p.z)
     }
 
